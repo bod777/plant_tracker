@@ -10,6 +10,13 @@ from server.app import routes, main, deps
 class DummyCursor:
     def __init__(self, docs):
         self._docs = docs
+    # get_plants chains .sort().skip().limit() for pagination
+    def sort(self, *args, **kwargs):
+        return self
+    def skip(self, n):
+        return DummyCursor(self._docs[n:])
+    def limit(self, n):
+        return DummyCursor(self._docs[:n])
     async def to_list(self, length):
         return self._docs[:length]
 
@@ -19,8 +26,13 @@ class DummyPlants:
     async def insert_one(self, doc):
         self.docs.append(doc)
         return types.SimpleNamespace(inserted_id="1")
-    def find(self, query):
+    def find(self, query, projection=None):
         return DummyCursor(self.docs)
+    async def find_one(self, filter_, projection=None):
+        for d in self.docs:
+            if str(d.get("_id")) == str(filter_.get("_id")) and d.get("user_id") == filter_.get("user_id"):
+                return d
+        return None
     async def update_one(self, filter_, update):
         matched = 1 if self.docs else 0
         return types.SimpleNamespace(matched_count=matched)

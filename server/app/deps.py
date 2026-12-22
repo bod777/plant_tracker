@@ -1,7 +1,8 @@
 # server/app/deps.py
-from fastapi import Depends, HTTPException, Request
+from fastapi import HTTPException, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-import jwt, os
+import jwt
+import os
 
 oauth2_scheme = HTTPBearer(auto_error=False)
 
