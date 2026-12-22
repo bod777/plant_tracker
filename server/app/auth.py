@@ -44,8 +44,8 @@ async def auth_callback(request: Request):
     # db.users.update_one({ "google_id": user_info["sub"] }, { "$set": {...} }, upsert=True)
     #
     # Then create your own signed token (JWT) to send back:
-    from fastapi import Response
-    import jwt, time
+    import jwt
+    import time
 
     payload = {
         "sub": user_info["sub"],

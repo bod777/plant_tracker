@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  server:
+    name: Server lint and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Lint
+        uses: astral-sh/ruff-action@v3
+        with:
+          # Pinned: newer ruff releases turn on more default rules. Bump it on purpose.
+          version: "0.15.20"
+          args: check
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest
+
+      # The tests swap in a fake database, so no MongoDB or Plant.id key is needed.
+      - name: Tests
+        run: python -m pytest tests -q
+
+  client:
+    name: Client typecheck, lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: plant-tracker-client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: plant-tracker-client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc -p tsconfig.app.json --noEmit
+
+      # Fails on errors only; the existing warnings are from generated shadcn/ui files.
+      - name: Lint
+        run: npm run lint
+
+      # The same client build Railway runs.
+      - name: Build
+        run: npm run build
